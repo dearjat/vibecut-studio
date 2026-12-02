@@ -1,0 +1,23 @@
+{
+  "name": "vibecut-video-engine",
+  "version": "1.0.0",
+  "private": true,
+  "description": "1080p 60fps beat-synced Remotion 4 video engine for VibeCut Studio",
+  "scripts": {
+    "analyze": "node scripts/analyze-beats.mjs",
+    "studio": "npx remotion studio",
+    "preview": "node scripts/render-preview.mjs",
+    "render": "node scripts/render-final.mjs"
+  },
+  "dependencies": {
+    "@remotion/cli": "^4.0.234",
+    "react": "18.3.1",
+    "react-dom": "18.3.1",
+    "remotion": "^4.0.234"
+  },
+  "devDependencies": {
+    "@types/react": "^18.3.12",
+    "@types/react-dom": "^18.3.7",
+    "typescript": "^5.6.3"
+  }
+}

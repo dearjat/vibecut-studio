@@ -1,0 +1,30 @@
+# Local runtime state, credentials & generated outputs (NEVER commit)
+data/
+.tts-venv/
+node_modules/
+engine/node_modules/
+engine/out/
+out/
+
+# Generated video & audio artifacts
+*.mp4
+*.mov
+*.mkv
+*.wav
+*.m4a
+*.mp3
+*.aac
+*.ogg
+*.log
+
+# Python caches
+__pycache__/
+*.pyc
+*.pyo
+
+# Secrets & OS metadata
+.env
+.env.*
+.DS_Store
+Thumbs.db
+desktop.ini

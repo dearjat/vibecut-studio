@@ -1,0 +1,891 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>VibeCut Studio · 本地 AI 短视频工厂</title>
+  <link rel="stylesheet" href="/style.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-badge">VC</div>
+      <div>
+        <div class="brand-title">VibeCut Studio · 本地全自动短视频工厂</div>
+        <div class="brand-sub">真实调用 Gemini 4 Neon + Remotion 4 + RTX 5070 硬件渲染 · 三步一条龙出片</div>
+      </div>
+    </div>
+    <div class="health-pills" id="healthPills">
+      <span class="pill pill-muted">检测本机环境...</span>
+    </div>
+    <div class="topbar-actions">
+      <div class="quota-bar" title="全站 AI 额度节省策略">
+        <select id="quotaProfileSelect" class="quota-select">
+          <option value="eco">⚡ 极速省额 (省90%+)</option>
+          <option value="balanced">⚖️ 均衡高质 (省80%)</option>
+          <option value="pro">💎 旗舰精修</option>
+        </select>
+        <span class="pill pill-ok" id="quotaPill">0 额度本地加速就绪</span>
+      </div>
+      <button class="btn btn-amber" id="btnDouyinView">📱 抖音账号运营</button>
+      <button class="btn btn-ghost" id="btnLibraryView">📦 个人素材库</button>
+      <button class="btn btn-primary" id="btnNewView">+ 新建 / 批量排队</button>
+    </div>
+  </header>
+
+  <main class="layout">
+    <!-- Left Sidebar: Project History, Search & Queue -->
+    <aside class="sidebar">
+      <div class="sidebar-header">
+        <span>视频任务列表</span>
+        <span class="badge-count" id="jobCount">0</span>
+      </div>
+      <div class="sidebar-tools">
+        <input type="text" id="jobSearchInput" class="sidebar-search" placeholder="搜索任务标题或主题..." />
+        <div class="filter-pills" id="filterPills">
+          <button type="button" class="filter-pill active" data-filter="all">全部</button>
+          <button type="button" class="filter-pill" data-filter="active">运行/排队</button>
+          <button type="button" class="filter-pill" data-filter="completed">已完成</button>
+        </div>
+      </div>
+      <div class="job-list" id="jobList"></div>
+    </aside>
+
+    <!-- Right Main Panel -->
+    <section class="workspace">
+      <!-- View 1: Create New Video Form + Batch Queue -->
+      <div id="createView" class="panel">
+        <div class="panel-header">
+          <div>
+            <h2>一键生成「财经励志 / 故事动效」爆款短视频</h2>
+            <p class="muted">支持单条制作与多选题串行排队挂机：<b>① 建库与鼓点分析 → ② Neon AI 写分镜出 15fps 预览 → ③ AI 旁白/音效并导出 1080p60 + 封面到桌面</b></p>
+          </div>
+        </div>
+
+        <form id="createForm" class="create-form">
+          <div class="quick-presets">
+            <span class="muted">快速填入爆款题材试跑：</span>
+            <button type="button" class="chip" data-preset="huangrenxun">黄仁勋 1999 绝境翻盘</button>
+            <button type="button" class="chip" data-preset="leijun">雷军 50 岁再赌一次造车</button>
+            <button type="button" class="chip" data-preset="zhangyiming">张一鸣算法突围记</button>
+          </div>
+
+          <div class="form-row two-col">
+            <div class="field">
+              <label for="inputTitle">作品短标题（用于工程目录与桌面发布包命名）</label>
+              <input id="inputTitle" type="text" placeholder="例如：黄仁勋1999绝境押注" required />
+            </div>
+            <div class="field">
+              <label for="inputDouyinUrl">对标抖音参考链接（可直接整段粘贴分享口令，自动提取链接）</label>
+              <input id="inputDouyinUrl" type="text" placeholder="https://v.douyin.com/..." />
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="inputTopic">视频主题内容 & 核心故事情节（越具体成片越震撼）</label>
+            <textarea id="inputTopic" rows="3" placeholder="描述主人公、至暗低谷转折点、关键数据对比与最后想传达的励志金句..." required></textarea>
+          </div>
+
+          <div class="form-row two-col">
+            <div class="field">
+              <label for="inputStylePreset">视觉风格模板（决定画面基调与动效道具组合）</label>
+              <select id="inputStylePreset"></select>
+              <div id="stylePresetDesc" class="muted"></div>
+            </div>
+            <div class="field">
+              <label>注入个人素材库照片（可选，勾选后自动喂给 AI 融入分镜）</label>
+              <div id="createRefImagesPicker" class="ref-picker-grid">
+                <span class="muted">素材库暂无照片（可去右上角「📦 个人素材库」上传）</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="field">
+            <label>对标音乐 / 参考视频来源（决定鼓点卡点节奏）</label>
+            <div class="audio-source-grid four-cards">
+              <label class="radio-card">
+                <input type="radio" name="audioSource" value="preset" checked />
+                <div>
+                  <div class="radio-title">🎵 同款爆款 94s 母带</div>
+                  <div class="radio-desc">秒级提取 134 个实测高潮鼓点，零拦截风险</div>
+                </div>
+              </label>
+
+              <label class="radio-card">
+                <input type="radio" name="audioSource" value="library" />
+                <div>
+                  <div class="radio-title">💽 从个人曲库选 BGM</div>
+                  <div class="radio-desc">复用您在素材库保存的常用配乐并自动卡点</div>
+                </div>
+              </label>
+
+              <label class="radio-card">
+                <input type="radio" name="audioSource" value="upload" />
+                <div>
+                  <div class="radio-title">📤 上传本地参考视频/音频</div>
+                  <div class="radio-desc">支持 .mp4 / .mp3 / .m4a / .wav，自动剥离分析波形</div>
+                </div>
+              </label>
+
+              <label class="radio-card">
+                <input type="radio" name="audioSource" value="douyin_only" />
+                <div>
+                  <div class="radio-title">🔗 仅用抖音链接由 AI 读取</div>
+                  <div class="radio-desc">若遇登录拦截可随时在工作台补传音频</div>
+                </div>
+              </label>
+            </div>
+
+            <div id="libraryBgmPicker" class="upload-box hidden">
+              <select id="createLibraryBgmSelect"></select>
+            </div>
+
+            <div id="uploadDropzone" class="upload-box hidden">
+              <input type="file" id="fileInput" accept="video/*,audio/*" />
+              <div id="uploadStatus">点击选择或拖拽本地参考视频 / 音频到此处（最大 500MB）</div>
+            </div>
+          </div>
+
+          <div class="form-row five-col">
+            <div class="field">
+              <label for="inputAspect">视频画幅</label>
+              <select id="inputAspect">
+                <option value="16:9">16:9 横屏（1920×1080）</option>
+                <option value="9:16">9:16 抖音竖屏（1080×1920）</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="inputDuration">目标时长</label>
+              <select id="inputDuration">
+                <option value="60">约 60 秒（快节奏）</option>
+                <option value="90" selected>约 90 秒（黄金深度）</option>
+                <option value="120">约 120 秒（完整长片）</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="inputEngineMode">动画渲染引擎</label>
+              <select id="inputEngineMode">
+                <option value="universal" selected>⚡ 12种多动画精准卡点（省90%额度）</option>
+                <option value="custom_code">🧩 AI自由写码模式（高耗额）</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="inputModel">AI 创作引擎</label>
+              <select id="inputModel">
+                <option value="auto" selected>⚡ 跟随全局省额策略（推荐）</option>
+                <option value="gemini-4-carbon-medium">Carbon Medium（超省额极速）</option>
+                <option value="gemini-4-neon-low">Neon Low（轻量高质）</option>
+                <option value="gemini-4-neon-medium">Neon Medium（均衡精修）</option>
+                <option value="gemini-4-neon-high">Neon High（高阶耗额）</option>
+                <option value="gemini-4-neon-xhigh">Neon XHigh（极致耗额）</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="inputMode">执行流程策略</label>
+              <select id="inputMode">
+                <option value="preview" selected>先出 15fps 预览审看（省额度推荐）</option>
+                <option value="auto">全自动一条龙直出 1080p60 + 封面包</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="submit-row">
+            <button type="submit" class="btn btn-primary btn-lg" id="btnStartJob">🚀 一键启动 / 加入排队</button>
+            <label class="autofix-toggle">
+              <input type="checkbox" id="chkCreateAutoFix" checked />
+              <span>🛠️ 出错自动诊断并修复 Bug（推荐开启）</span>
+            </label>
+            <span class="muted">16GB 安全串行锁：若当前正在渲染，新任务将自动排队依次执行。</span>
+          </div>
+        </form>
+
+        <!-- Batch Queue Section -->
+        <details class="batch-card">
+          <summary>📋 批量多选题自动排队挂机（沿用上方画幅 / 风格 / BGM 设置）</summary>
+          <div class="batch-body">
+            <p class="muted">每行填写一条视频选题，格式：<code>作品短标题 | 故事内容与卖点</code>（也可以直接写主题描述，自动提取前16字为标题）</p>
+            <textarea id="batchTextarea" rows="4" placeholder="例如：&#10;马斯克2008破产边缘 | 2008年猎鹰1号连续三次发射失败、特斯拉濒临破产，马斯克押上最后身家逆转胜的励志故事。&#10;乔布斯重返苹果 | 1997年苹果距破产仅剩90天，乔布斯砍掉七成产品线打造iMac翻盘的故事。"></textarea>
+            <div class="batch-actions">
+              <button type="button" class="btn btn-amber" id="btnSubmitBatch">⏳ 批量加入安全串行队列</button>
+            </div>
+          </div>
+        </details>
+      </div>
+
+      <!-- View 2: Material Asset Library -->
+      <div id="libraryView" class="panel hidden">
+        <div class="panel-header">
+          <div>
+            <h2>📦 个人素材库（常用 BGM 曲库 & 人物参考照片）</h2>
+            <p class="muted">上传后的音乐与真实照片可跨项目反复使用：新建视频时一键选择，或在已有项目中随时导入。</p>
+          </div>
+        </div>
+        <div class="library-grid">
+          <div class="card">
+            <div class="card-header"><span>🎵 常用 BGM 曲库</span></div>
+            <div class="lib-upload-row">
+              <input type="text" id="libBgmTitle" placeholder="曲目备注名称（可选）" />
+              <label class="btn btn-primary btn-sm file-btn">
+                + 上传音频 / 视频提取曲库
+                <input type="file" id="libBgmInput" accept="audio/*,video/*" hidden />
+              </label>
+            </div>
+            <div id="libBgmList" class="lib-list"></div>
+          </div>
+
+          <div class="card">
+            <div class="card-header"><span>🖼️ 人物照片 / 历史档案图库</span></div>
+            <div class="lib-upload-row">
+              <input type="text" id="libImageTag" placeholder="图片标签（例如：黄仁勋早期、1999车间）" />
+              <label class="btn btn-primary btn-sm file-btn">
+                + 批量上传照片
+                <input type="file" id="libImageInput" accept="image/*" multiple hidden />
+              </label>
+            </div>
+            <div id="libImageList" class="lib-image-grid"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- View 2.5: Douyin Account & Long-Term Operations Workbench -->
+      <div id="douyinView" class="panel hidden">
+        <div class="panel-header dy-header-row">
+          <div>
+            <h2>📱 抖音账号管理 & 长期涨粉运营中心</h2>
+            <p class="muted">绑定抖音号与持久登录态 · 一键推送视频文案封面发布 · 定制 1125×633 主页头图与简介 · AI 长期选题排期并直连视频工厂</p>
+          </div>
+          <div class="dy-top-ops">
+            <button type="button" class="btn btn-primary btn-sm" id="btnDyToggleAdd">+ 添加抖音账号</button>
+          </div>
+        </div>
+
+        <!-- Add Douyin Account Form -->
+        <form id="dyAddForm" class="card dy-add-form hidden">
+          <div class="card-header"><span>绑定新抖音运营账号</span></div>
+          <div class="form-row two-col">
+            <div class="field">
+              <label for="dyAddDouyinId">抖音号（或个人主页唯一标识）</label>
+              <input type="text" id="dyAddDouyinId" placeholder="例如：bizstory999" required />
+            </div>
+            <div class="field">
+              <label for="dyAddNickname">账号昵称（显示名称）</label>
+              <input type="text" id="dyAddNickname" placeholder="例如：商业破局记" required />
+            </div>
+          </div>
+          <div class="form-row two-col">
+            <div class="field">
+              <label for="dyAddNiche">垂直赛道定位</label>
+              <input type="text" id="dyAddNiche" value="商业人物励志 / 财经故事动效" />
+            </div>
+            <div class="field">
+              <label for="dyAddAudience">目标涨粉受众</label>
+              <input type="text" id="dyAddAudience" value="22-45岁创业者、职场人、商业认知提升人群" />
+            </div>
+          </div>
+          <div class="field">
+            <label for="dyAddBio">初始账号简介（可后续用 AI 自动优化）</label>
+            <textarea id="dyAddBio" rows="2">每天 90 秒 · 看懂顶尖大佬绝境翻盘心法
+真实商业史硬核动画｜关注追更领思维导图</textarea>
+          </div>
+          <div class="submit-row">
+            <button type="submit" class="btn btn-primary" id="btnDyCreateAccount">✅ 保存并创建账号档案</button>
+            <button type="button" class="btn btn-ghost" id="btnDyCancelAdd">取消</button>
+          </div>
+        </form>
+
+        <!-- Account Bar -->
+        <div class="card dy-account-bar">
+          <div class="dy-account-select-wrap">
+            <select id="dyAccountSelect"></select>
+            <span class="status-pill" id="dyAuthBadge">未绑定</span>
+          </div>
+          <div class="dy-metrics-pills" id="dyMetricsPills"></div>
+          <div class="dy-account-btns">
+            <button type="button" class="btn btn-amber btn-sm" id="btnDyLogin">🔐 扫码登录创作者中心</button>
+            <button type="button" class="btn btn-ghost btn-sm" id="btnDySync">🔄 同步状态</button>
+            <button type="button" class="btn btn-danger btn-sm hidden" id="btnDyCancel">⏹ 停止操作</button>
+            <button type="button" class="btn btn-ghost btn-sm" id="btnDyDeleteAccount">🗑️ 删除号</button>
+          </div>
+        </div>
+
+        <!-- Live In-Page Douyin Login QR Panel -->
+        <div id="dyQrPanel" class="card dy-qr-panel hidden">
+          <div class="card-header">
+            <span>📱 手机抖音 App 扫一扫登录创作者中心（二维码每 2 秒自动同步）</span>
+            <button type="button" class="btn btn-danger btn-sm" id="btnDyCancelQr">⏹ 取消扫码</button>
+          </div>
+          <div class="dy-qr-body">
+            <img id="dyQrImg" src="" alt="抖音创作者登录二维码" class="hidden" />
+            <div id="dyQrWait" class="muted">正在拉取抖音创作者中心扫码页面，请稍候 3~5 秒...</div>
+            <div class="muted" style="margin-top: 8px;">您可直接对着此二维码扫码，或在同步弹出的 Chrome 窗口中完成验证；登录成功后本面板会自动关闭并永久保存本地凭证。</div>
+          </div>
+        </div>
+
+        <div id="dyEmptyHint" class="card dy-empty-hint hidden">
+          <div class="muted" style="margin-bottom: 10px;">您还没有添加抖音账号。填写您的抖音号与赛道定位后，即可使用扫码免密持久化登录、一键推片发布、主页封面简介设计及 AI 长期涨粉排期。</div>
+          <button type="button" class="btn btn-primary" id="btnDyQuickShowAdd">+ 立即绑定第一个抖音账号</button>
+        </div>
+
+        <!-- 2-Column Douyin Operations Body -->
+        <div id="dyMainBody" class="console-grid">
+          <div class="console-left">
+            <div class="card">
+              <div class="deck-tabs" id="dyDeckTabs">
+                <button type="button" class="deck-tab active" data-dydeck="dyTabPublish">🚀 上传作品与文案封面</button>
+                <button type="button" class="deck-tab" data-dydeck="dyTabProfile">🎨 昵称 / 头像 / 主页</button>
+                <button type="button" class="deck-tab" data-dydeck="dyTabMindmap">🧠 思维导图 & 图文套卡</button>
+                <button type="button" class="deck-tab" data-dydeck="dyTabOps">📈 长期运营与排期</button>
+                <button type="button" class="deck-tab" data-dydeck="dyTabHistory">📊 数据复盘</button>
+              </div>
+
+              <!-- Tab 1: Upload & Publish -->
+              <div class="dy-pane" id="dyTabPublish">
+                <div class="field">
+                  <label for="dyJobSelect">选择已制作的短视频作品（自动带出成片 MP4、封面与文案）</label>
+                  <select id="dyJobSelect"></select>
+                </div>
+                <div class="dy-pub-grid" style="margin-top: 12px;">
+                  <div class="dy-pub-fields">
+                    <div class="field">
+                      <label for="dyPostTitle">作品发布标题 <span id="dyTitleCount" class="muted">(0/30)</span></label>
+                      <input type="text" id="dyPostTitle" maxlength="30" placeholder="输入吸引点击的短标题（<=30字）" />
+                    </div>
+                    <div class="field" style="margin-top: 8px;">
+                      <label for="dyPostCaption">作品正文描述与互动钩子</label>
+                      <textarea id="dyPostCaption" rows="4" placeholder="描述精彩看点并引导评论关注..."></textarea>
+                    </div>
+                    <div class="field" style="margin-top: 8px;">
+                      <label for="dyPostHashtags">抖音话题标签（空格或逗号分隔）</label>
+                      <input type="text" id="dyPostHashtags" placeholder="商业思维 企业家精神 逆袭 人物传记 认知提升" />
+                    </div>
+                  </div>
+                  <div class="dy-cover-box">
+                    <label>作品封面（自动匹配工程封面）</label>
+                    <select id="dyCoverChoice" style="margin-top: 4px;">
+                      <option value="3x4">3:4 抖音竖屏封面</option>
+                      <option value="16x9">16:9 横屏精选封面</option>
+                      <option value="custom">上传本地自定义封面图</option>
+                    </select>
+                    <input type="file" id="dyCustomCoverInput" accept="image/*" class="hidden" style="margin-top: 6px; font-size: 12px;" />
+                    <div class="dy-cover-preview">
+                      <img id="dyCoverPreviewImg" src="" alt="封面预览" class="hidden" />
+                      <div id="dyCoverEmpty" class="muted">暂无封面预览</div>
+                    </div>
+                  </div>
+                </div>
+                <div class="dy-pub-actions">
+                  <select id="dyPublishMode">
+                    <option value="publish">自动上传、填好图文并直接点击「发布」上线作品</option>
+                    <option value="review">自动填好全套图文并停在发布页人工确认（推荐安全）</option>
+                    <option value="draft">自动填入并尝试存入抖音草稿箱</option>
+                  </select>
+                  <button type="button" class="btn btn-secondary btn-sm" id="btnDyAiCaption">✨ AI 优化爆款标题文案</button>
+                  <button type="button" class="btn btn-amber btn-sm" id="btnDyAiDiagnose">🧪 AI 爆款诊断 & 3秒钩子</button>
+                  <button type="button" class="btn btn-emerald" id="btnDyPublish">🚀 一键推送到抖音创作者中心</button>
+                </div>
+                <div id="dyDiagnoseBox" class="dy-diagnose-box hidden"></div>
+              </div>
+
+              <!-- Tab 2: Nickname, Brand Avatar, Bio & 1125x633 Banner -->
+              <div class="dy-pane hidden" id="dyTabProfile">
+                <div class="dy-nick-lab">
+                  <div class="sub-editor-head" style="margin-bottom: 8px;">
+                    <span class="audio-swap-title">🏷️ AI 爆款起名器（告别普通符号名，一键提升搜索与记忆度）</span>
+                  </div>
+                  <div class="audio-douyin-row">
+                    <input type="text" id="dyNickStyleHint" placeholder="可选偏好关键词（例如：沉稳、商业史、破局、个人IP感）" />
+                    <button type="button" class="btn btn-amber btn-sm" id="btnDyAiNicknames">✨ AI 生成 8 个爆款昵称</button>
+                  </div>
+                  <div id="dyNicknameIdeasList" class="dy-nick-grid"></div>
+                </div>
+
+                <div class="form-row two-col" style="margin-top: 12px;">
+                  <div class="field">
+                    <label for="dyProfNickname">账号昵称</label>
+                    <input type="text" id="dyProfNickname" />
+                  </div>
+                  <div class="field">
+                    <label for="dyProfBannerStyle">视觉品牌皮肤（头像 / 头图 / 导图通用）</label>
+                    <select id="dyProfBannerStyle">
+                      <option value="editorial_gold">财经黑金纪实风</option>
+                      <option value="vintage_newspaper">复古报纸档案风</option>
+                      <option value="cyber_tech">硬核科技蓝光风</option>
+                      <option value="warm_story">暖光电影励志风</option>
+                    </select>
+                  </div>
+                </div>
+                <div class="field" style="margin-top: 8px;">
+                  <label for="dyProfBio">账号个人简介（黄金 3 行定位 + 关注价值点）</label>
+                  <textarea id="dyProfBio" rows="3"></textarea>
+                </div>
+                <div class="form-row two-col" style="margin-top: 8px;">
+                  <div class="field">
+                    <label for="dyProfBannerHeadline">主页封面主大字</label>
+                    <input type="text" id="dyProfBannerHeadline" placeholder="例如：90秒看懂商业破局真相" />
+                  </div>
+                  <div class="field">
+                    <label for="dyProfBannerSubline">主页封面副标题</label>
+                    <input type="text" id="dyProfBannerSubline" placeholder="例如：深度商业史动画 · 点击关注追更" />
+                  </div>
+                </div>
+                <div class="field" style="margin-top: 8px;">
+                  <label for="dyProfBannerCta">主页头图底部号召语 (CTA)</label>
+                  <input type="text" id="dyProfBannerCta" placeholder="✦ 点击「关注」追更全集 · 评论区领高清思维导图 ✦" />
+                </div>
+
+                <div class="dy-brand-media-grid" style="margin-top: 12px;">
+                  <div class="dy-banner-preview-box" style="margin-top: 0;">
+                    <div class="sub-editor-head" style="margin-bottom: 6px;">
+                      <span class="muted">主页背景头图 (1125×633 · 点击放大)</span>
+                      <button type="button" class="btn btn-ghost btn-sm hidden" id="btnDyDownloadBanner">⬇️ 下载头图</button>
+                    </div>
+                    <img id="dyBannerPreviewImg" src="" alt="主页头图预览" class="hidden zoomable-img" />
+                    <div id="dyBannerEmpty" class="muted">点击「✨ AI 规划」或「🖼️ 渲染主页封面」即可出图</div>
+                  </div>
+                  <div class="dy-banner-preview-box" style="margin-top: 0;">
+                    <div class="sub-editor-head" style="margin-bottom: 6px;">
+                      <span class="muted">1080×1080 品牌头像 (圆形安全区)</span>
+                      <button type="button" class="btn btn-ghost btn-sm hidden" id="btnDyDownloadAvatar">⬇️ 下载头像</button>
+                    </div>
+                    <div class="dy-avatar-stage">
+                      <img id="dyAvatarPreviewImg" src="" alt="品牌头像预览" class="hidden dy-avatar-circle zoomable-img" />
+                      <div id="dyAvatarEmpty" class="muted">点击下方「🎭 渲染品牌头像」</div>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="attach-audio-row" style="margin-top: 12px;">
+                  <button type="button" class="btn btn-ghost btn-sm" id="btnDySaveProfile">💾 保存修改</button>
+                  <button type="button" class="btn btn-amber btn-sm" id="btnDyAiProfile">✨ AI 一键规划简介与头图</button>
+                  <button type="button" class="btn btn-secondary btn-sm" id="btnDyRenderBanner">🖼️ 渲染 1125×633 头图</button>
+                  <button type="button" class="btn btn-secondary btn-sm" id="btnDyRenderAvatar">🎭 渲染 1080×1080 品牌头像</button>
+                  <button type="button" class="btn btn-primary btn-sm" id="btnDyOpenProfile">🌐 打开抖音主页辅助更新资料</button>
+                </div>
+              </div>
+
+              <!-- Tab 3: Mind Map & 3:4 Graphic Carousel Studio -->
+              <div class="dy-pane hidden" id="dyTabMindmap">
+                <div class="dy-mm-builder">
+                  <div class="form-row two-col">
+                    <div class="field">
+                      <label for="dyMmJobSelect">关联视频作品（自动读取视频台词/剧情）</label>
+                      <select id="dyMmJobSelect"></select>
+                    </div>
+                    <div class="form-row two-col">
+                      <div class="field">
+                        <label for="dyMmStyle">导图/套卡风格</label>
+                        <select id="dyMmStyle">
+                          <option value="editorial_gold">财经黑金纪实风</option>
+                          <option value="vintage_newspaper">复古报纸档案风</option>
+                          <option value="cyber_tech">硬核科技蓝光风</option>
+                          <option value="warm_story">暖光电影励志风</option>
+                        </select>
+                      </div>
+                      <div class="field">
+                        <label for="dyMmLayout">导图版式</label>
+                        <select id="dyMmLayout">
+                          <option value="horizontal">1920×1280 高清横版大图</option>
+                          <option value="vertical">1080×1920 手机竖版长图</option>
+                        </select>
+                      </div>
+                    </div>
+                  </div>
+                  <div class="form-row two-col" style="margin-top: 8px;">
+                    <div class="field">
+                      <label for="dyMmCustomTitle">思维导图 / 图文主题标题</label>
+                      <input type="text" id="dyMmCustomTitle" placeholder="例如：黄仁勋1999绝境押注 · 商业破局复盘" />
+                    </div>
+                    <div class="field">
+                      <label for="dyMmCustomTopic">补充要点或故事摘要（选填，留空则自动读关联视频）</label>
+                      <input type="text" id="dyMmCustomTopic" placeholder="关键数据、商业转折点、想让粉丝收藏的方法论..." />
+                    </div>
+                  </div>
+                  <div class="attach-audio-row" style="margin-top: 10px;">
+                    <button type="button" class="btn btn-amber btn-sm" id="btnDyGenMindmap">🧠 AI 一键生成高清思维导图</button>
+                    <button type="button" class="btn btn-secondary btn-sm" id="btnDyGenCarousel">🃏 AI 生成 5 张 3:4 爆款图文套卡</button>
+                  </div>
+                </div>
+
+                <!-- Saved Mind Maps Showcase -->
+                <div class="dy-mm-section">
+                  <div class="sub-editor-head">
+                    <span class="audio-swap-title">🗺️ 高清思维导图成品库（支持点赞关注私信发图涨粉）</span>
+                  </div>
+                  <div id="dyMindmapList" class="dy-asset-pills"></div>
+                  <div id="dyMindmapPreviewWrap" class="dy-mm-preview hidden">
+                    <img id="dyMindmapPreviewImg" src="" alt="思维导图预览" class="zoomable-img" />
+                    <div class="attach-audio-row" style="margin-top: 10px;">
+                      <button type="button" class="btn btn-emerald btn-sm" id="btnDyDlMmPng">⬇️ 下载高清 PNG</button>
+                      <button type="button" class="btn btn-ghost btn-sm" id="btnDyDlMmMd">📝 下载 XMind/MD 大纲</button>
+                      <button type="button" class="btn btn-secondary btn-sm" id="btnDyRerenderMm">🔄 按当前风格/版式免费重渲</button>
+                      <button type="button" class="btn btn-ghost btn-sm" id="btnDyOpenMmDir">📂 打开导图目录</button>
+                      <button type="button" class="btn btn-danger btn-sm" id="btnDyDelMm">🗑️ 删除</button>
+                    </div>
+                    <details class="dy-mm-edit">
+                      <summary>✏️ 微调导图文字 / 分支结构并免费重渲（不消耗 AI 额度）</summary>
+                      <div class="form-row two-col" style="margin-top: 8px;">
+                        <input type="text" id="dyMmEditTitle" placeholder="中心主标题" />
+                        <input type="text" id="dyMmEditTagline" placeholder="底部品牌金句" />
+                      </div>
+                      <input type="text" id="dyMmEditSub" style="margin-top: 6px;" placeholder="副标题总结" />
+                      <textarea id="dyMmEditBranches" rows="4" style="margin-top: 6px; font-family: Consolas, monospace; font-size: 12px;"></textarea>
+                      <div style="margin-top: 6px; display:flex; justify-content:flex-end;">
+                        <button type="button" class="btn btn-primary btn-sm" id="btnDySaveRerenderMm">🎨 保存修改并免费重渲</button>
+                      </div>
+                    </details>
+                    <div id="dyMmScriptsBox" class="dy-scripts-list" style="margin-top: 10px;"></div>
+                  </div>
+                  <div id="dyMindmapEmpty" class="muted" style="margin-top: 8px;">暂无思维导图，点击上方「🧠 AI 一键生成高清思维导图」即可 10 秒出图，并自动同步到对应视频的桌面发布包！</div>
+                </div>
+
+                <!-- Saved 3:4 Graphic Carousels Showcase -->
+                <div class="dy-mm-section">
+                  <div class="sub-editor-head">
+                    <span class="audio-swap-title">🃏 3:4 爆款图文轮播套卡库（一鱼两吃：适配抖音图文 + 小红书分发）</span>
+                  </div>
+                  <div id="dyCarouselList" class="dy-asset-pills"></div>
+                  <div id="dyCarouselPreviewWrap" class="dy-mm-preview hidden">
+                    <div id="dyCarouselGrid" class="dy-carousel-grid"></div>
+                    <div class="field" style="margin-top: 10px;">
+                      <label>配套图文笔记文案（含话题标签）</label>
+                      <textarea id="dyCarouselCaption" rows="3" readonly></textarea>
+                    </div>
+                    <div class="attach-audio-row" style="margin-top: 8px;">
+                      <button type="button" class="btn btn-ghost btn-sm" id="btnDyCopyCarouselCap">📋 复制图文文案</button>
+                      <button type="button" class="btn btn-ghost btn-sm" id="btnDyOpenCarDir">📂 打开套卡目录</button>
+                      <button type="button" class="btn btn-danger btn-sm" id="btnDyDelCar">🗑️ 删除本套卡片</button>
+                    </div>
+                  </div>
+                  <div id="dyCarouselEmpty" class="muted" style="margin-top: 8px;">暂无图文套卡，点击上方「🃏 AI 生成 5 张 3:4 爆款图文套卡」即可一键出图。</div>
+                </div>
+              </div>
+
+              <!-- Tab 3: Long-Term Ops & Calendar -->
+              <div class="dy-pane hidden" id="dyTabOps">
+                <div class="audio-douyin-row">
+                  <select id="dyOpsDays" style="max-width: 120px;">
+                    <option value="7">未来 7 天</option>
+                    <option value="14">未来 14 天</option>
+                  </select>
+                  <input type="text" id="dyOpsGoal" value="提升主页关注率与评论区活跃，持续收揽精准创业财经粉丝" />
+                  <button type="button" class="btn btn-amber btn-sm" id="btnDyAiOpsPlan">🧠 AI 制定涨粉策略与排期</button>
+                </div>
+                <div id="dyOpsStrategy" class="dy-strategy-box muted" style="margin-top: 10px;">点击上方按钮，AI 将结合您的赛道生成长期涨粉路线图、选题日历与高转化评论话术。</div>
+                <div class="audio-swap-title" style="margin-top: 12px;">📅 选题排期日历（可直接一键送入视频工厂做片）</div>
+                <div id="dyCalendarList" class="dy-calendar-list"></div>
+                <div class="audio-swap-title" style="margin-top: 12px;">💬 置顶互动与粉丝维护话术库</div>
+                <div id="dyScriptsList" class="dy-scripts-list"></div>
+              </div>
+
+              <!-- Tab 4: Publish History & Performance Review -->
+              <div class="dy-pane hidden" id="dyTabHistory">
+                <div class="sub-editor-head" style="margin-bottom: 8px;">
+                  <span class="muted">记录每次发布后的播放/点赞/评论，点击复盘让 AI 帮您迭代更爆的下一条选题。</span>
+                  <button type="button" class="btn btn-amber btn-sm" id="btnDyAiReview">🧠 AI 复盘数据 & 生成下周选题</button>
+                </div>
+                <div id="dyReviewBox" class="dy-strategy-box hidden" style="margin-bottom: 10px;"></div>
+                <div id="dyHistoryList" class="dy-history-list">
+                  <div class="muted">暂无发布记录</div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="console-right">
+            <div class="card log-card">
+              <div class="card-header">
+                <span>抖音账号运营 & 浏览器助手日志</span>
+              </div>
+              <pre class="log-terminal" id="dyLogTerminal"></pre>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- View 3: Job Workspace Console -->
+      <div id="jobView" class="panel hidden">
+        <div class="job-top">
+          <div>
+            <div class="job-title-row">
+              <h2 id="jobTitle">任务标题</h2>
+              <span class="status-pill" id="jobStatusPill">状态</span>
+            </div>
+            <div class="job-meta" id="jobMeta"></div>
+          </div>
+          <div class="job-top-actions">
+            <button class="btn btn-ghost" id="btnOpenProject">📂 项目目录</button>
+            <button class="btn btn-ghost hidden" id="btnOpenDesktop">🖥️ 桌面发布包</button>
+            <button class="btn btn-emerald hidden" id="btnDownloadFinal">⬇️ 下载成片</button>
+            <button class="btn btn-primary hidden" id="btnStartQueued">▶️ 立即启动</button>
+            <button class="btn btn-autofix" id="btnAutoFixTop">🛠️ 自动诊断修复 Bug</button>
+            <button class="btn btn-danger hidden" id="btnCancelJob">⏹ 停止任务</button>
+            <button class="btn btn-danger hidden" id="btnCancelAndRevert">⏹ 停止并撤销本次改动</button>
+          </div>
+        </div>
+
+        <!-- 3-Step Visual Stepper -->
+        <div class="stepper" id="stepper">
+          <div class="step-item" data-step="1">
+            <div class="step-dot">1</div>
+            <div class="step-text">
+              <div class="step-name">第 1 步 · 工程建库与鼓点分析</div>
+              <div class="step-hint">注入 18 套 Skill · RTX 5070 规则</div>
+            </div>
+          </div>
+          <div class="step-line"></div>
+          <div class="step-item" data-step="2">
+            <div class="step-dot">2</div>
+            <div class="step-text">
+              <div class="step-name">第 2 步 · Neon AI 创作与 15fps 预览</div>
+              <div class="step-hint">写分镜动效 · 截图自查 · 预览渲染</div>
+            </div>
+          </div>
+          <div class="step-line"></div>
+          <div class="step-item" data-step="3">
+            <div class="step-dot">3</div>
+            <div class="step-text">
+              <div class="step-name">第 3 步 · 配音效(SFX) & 1080p60 终版打包</div>
+              <div class="step-hint">清上下文配音 · 高清成片 + 封面文案</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="live-banner" id="liveBanner">状态信息...</div>
+
+        <!-- Real-Time Render / Voiceover Progress Bar -->
+        <div class="render-progress hidden" id="renderProgressWrap">
+          <div class="render-progress-bar">
+            <div class="render-progress-fill" id="renderProgressFill" style="width: 0%"></div>
+          </div>
+          <div class="render-progress-text" id="renderProgressText">准备中...</div>
+        </div>
+
+        <!-- Two Column Body: Media Player + Control Deck / Live Logs -->
+        <div class="console-grid">
+          <div class="console-left">
+            <!-- Video Player Card -->
+            <div class="card">
+              <div class="card-header">
+                <span>成片预览播放器</span>
+                <div class="tab-group">
+                  <button class="tab-btn active" id="tabPreview" disabled>15fps 预览版</button>
+                  <button class="tab-btn" id="tabFinal" disabled>1080p 60fps 终版</button>
+                </div>
+              </div>
+              <div class="video-wrap">
+                <video id="videoPlayer" controls playsinline preload="metadata"></video>
+                <div id="videoPlaceholder" class="video-empty">
+                  预览成片尚未生成，请看右侧实时运行日志...
+                </div>
+              </div>
+            </div>
+
+            <!-- 4-Tab Action Control Deck -->
+            <div class="card" id="actionsCard">
+              <div class="deck-tabs" id="deckTabs">
+                <button type="button" class="deck-tab active" data-deck="deckMain">✏️ 审片与导出</button>
+                <button type="button" class="deck-tab" data-deck="deckSubtitles">📝 字幕与文案</button>
+                <button type="button" class="deck-tab" data-deck="deckAudio">🎵 音频 / 抖音 / AI配音</button>
+                <button type="button" class="deck-tab" data-deck="deckTools">⏪ 版本与工具</button>
+              </div>
+
+              <!-- Tab 1: Revise, SFX, Finalize, Aspect Convert, Cover Refresh, Auto-Fix -->
+              <div class="deck-pane" id="deckMain">
+                <div class="opt-loop-panel" id="optLoopPanel">
+                  <div class="opt-loop-head">
+                    <span class="opt-loop-title">🎯 AI 爆款诊断 → 自动改片 → 复诊打分</span>
+                    <span class="opt-loop-pill" id="optLoopPill">未启动</span>
+                  </div>
+                  <div class="opt-loop-desc" id="optLoopDesc">
+                    先按抖音算法给当前预览打分，再自动把扣分点写进字幕/画面、重渲 15fps 预览、复诊；循环到目标分，最终自动保留最高分版本。
+                  </div>
+                  <div class="opt-loop-controls">
+                    <label class="opt-loop-field">目标分
+                      <select id="optTargetScore">
+                        <option value="90">90 · 高分</option>
+                        <option value="95" selected>95 · 超高分</option>
+                        <option value="98">98 · 极致</option>
+                      </select>
+                    </label>
+                    <label class="opt-loop-field">最多改片
+                      <select id="optMaxRounds">
+                        <option value="3">3 轮</option>
+                        <option value="5" selected>5 轮</option>
+                        <option value="8">8 轮</option>
+                      </select>
+                    </label>
+                    <button type="button" class="btn btn-amber btn-sm" id="btnRunOptimize">🚀 开始诊断优化闭环</button>
+                    <button type="button" class="btn btn-danger btn-sm hidden" id="btnStopOptimize">⏹ 停止优化</button>
+                    <button type="button" class="btn btn-ghost btn-sm" id="btnDiagnoseOnly">🧪 只诊断打分</button>
+                  </div>
+                  <div class="opt-loop-progress">
+                    <div class="opt-loop-bar"><div class="opt-loop-fill" id="optLoopFill"></div></div>
+                    <span id="optLoopMsg">未启动</span>
+                  </div>
+                  <div class="opt-loop-history" id="optLoopHistory"></div>
+                  <div class="opt-diag-report hidden" id="optDiagReport"></div>
+                </div>
+
+                <div class="revise-box">
+                  <textarea id="reviseInput" rows="2" placeholder="看完预览哪里不满意？直接打字说（例如：第2幕字幕大一点、加个翻书动作、高潮切快一点）..."></textarea>
+                  <div class="revise-btn-col">
+                    <button class="btn btn-secondary" id="btnRevise">✏️ 按意见修改并刷新预览</button>
+                    <button class="btn btn-ghost" id="btnReviseByDiag">🧪 按 AI 诊断修改</button>
+                  </div>
+                </div>
+                <div class="step3-actions">
+                  <button class="btn btn-amber" id="btnAddSfx">🔊 第3步A · 本地合成卡点音效 (0额度)</button>
+                  <button class="btn btn-emerald" id="btnFinalize">🎬 第3步B · 确认定稿并导 1080p60 + 封面到桌面</button>
+                </div>
+                <div class="quick-utility-row">
+                  <button type="button" class="btn btn-ghost btn-sm" id="btnConvertAspect">📱 一键转横/竖屏 (0额度)</button>
+                  <button type="button" class="btn btn-ghost btn-sm" id="btnRefreshCovers">🖼️ 仅刷新双规格封面</button>
+                  <button type="button" class="btn btn-amber btn-sm" id="btnJobToMindmap">🧠 生成本片思维导图 / 图文</button>
+                </div>
+                <div class="autofix-bar">
+                  <label class="autofix-toggle">
+                    <input type="checkbox" id="chkJobAutoFix" checked />
+                    <span>失败自动修复 Bug</span>
+                  </label>
+                  <input type="text" id="autoFixHintInput" placeholder="可选：描述遇到的 Bug（留空则自动读取日志与编译报错修复）" />
+                  <button type="button" class="btn btn-autofix btn-sm" id="btnAutoFixRun">🛠️ 一键修复 Bug</button>
+                </div>
+              </div>
+
+              <!-- Tab 2: Online Visual Subtitle & Douyin Copy Editor -->
+              <div class="deck-pane hidden" id="deckSubtitles">
+                <div class="sub-editor-head">
+                  <span class="muted">直接修改每幕字幕台词与高亮金词，点击保存后仅 ~15 秒即可无损重渲预览（不消耗 AI 额度）。</span>
+                  <button type="button" class="btn btn-ghost btn-sm" id="btnReloadSubtitles">🔄 重新读取</button>
+                </div>
+                <div id="subtitleEditorList" class="subtitle-editor-list">
+                  <div class="muted">等待读取字幕...</div>
+                </div>
+                <div class="field" style="margin-top: 10px;">
+                  <label for="copyEditorArea">抖音爆款文案与置顶评论 (`抖音爆款文案.txt`)</label>
+                  <textarea id="copyEditorArea" rows="4" placeholder="配套发布的抖音文案与置顶评论..."></textarea>
+                </div>
+                <div class="sub-save-row">
+                  <button type="button" class="btn btn-primary btn-sm" id="btnSaveSubtitles">💾 保存字幕文案并快速刷新预览</button>
+                  <button type="button" class="btn btn-ghost btn-sm" id="btnSaveSubtitlesOnly">💾 仅保存文本不重渲</button>
+                </div>
+              </div>
+
+              <!-- Tab 3: Step 2 Audio Switcher + AI Documentary Voiceover -->
+              <div class="deck-pane hidden" id="deckAudio">
+                <div class="audio-swap-panel" style="margin-top:0; padding-top:0; border-top:none;">
+                  <div class="audio-swap-title">更换对标音频 / 抖音参考链接（第 2 步）</div>
+                  <div class="audio-douyin-row">
+                    <input type="text" id="attachDouyinInput" placeholder="粘贴新的抖音参考链接或分享口令（例如 https://v.douyin.com/...）" />
+                    <button type="button" class="btn btn-secondary btn-sm" id="btnAttachDouyin">🔗 换用此抖音链接</button>
+                  </div>
+                  <div class="audio-douyin-row">
+                    <select id="attachLibraryBgmSelect"></select>
+                    <button type="button" class="btn btn-secondary btn-sm" id="btnAttachLibraryBgm">💽 换用曲库 BGM</button>
+                  </div>
+                  <div class="attach-audio-row">
+                    <button type="button" class="btn btn-ghost btn-sm" id="btnUsePresetAudio">🎵 换用爆款94s BGM (0额度重卡点)</button>
+                    <label class="btn btn-ghost btn-sm file-btn" id="lblAttachFile">
+                      📤 上传本地音视频
+                      <input type="file" id="attachFileInput" accept="video/*,audio/*" hidden />
+                    </label>
+                  </div>
+                  <label class="keep-visuals-toggle">
+                    <input type="checkbox" id="chkKeepVisuals" checked />
+                    <span>保留当前画面与精修成果，仅替换音频/对标并重新卡点（取消勾选则推倒重做）</span>
+                  </label>
+                </div>
+
+                <div class="voiceover-panel">
+                  <div class="audio-swap-title">🎙️ AI 纪录片旁白配音 + BGM 自动闪避混音</div>
+                  <div class="voice-controls-row">
+                    <select id="voiceSelect"></select>
+                    <select id="voiceRate">
+                      <option value="+0%">正常语速 (+0%)</option>
+                      <option value="+10%" selected>微快叙事 (+10%)</option>
+                      <option value="+18%">紧凑高燃 (+18%)</option>
+                    </select>
+                    <label class="duck-label">
+                      <span>BGM 压低比例</span>
+                      <input type="range" id="voiceDuck" min="0.12" max="0.6" step="0.04" value="0.28" />
+                    </label>
+                  </div>
+                  <div class="attach-audio-row">
+                    <button type="button" class="btn btn-amber btn-sm" id="btnRunVoiceover">🎙️ 生成 AI 旁白并智能混音</button>
+                    <button type="button" class="btn btn-ghost btn-sm hidden" id="btnClearVoiceover">🔇 清除旁白恢复纯 BGM</button>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Tab 4: Version Rollback + Library Photos + Cache Cleanup -->
+              <div class="deck-pane hidden" id="deckTools">
+                <div class="tools-section">
+                  <div class="audio-swap-title">🖼️ 从个人素材库导入照片到当前工程</div>
+                  <div id="jobPhotoPicker" class="ref-picker-grid"></div>
+                  <div class="attach-audio-row" style="margin-top: 8px;">
+                    <button type="button" class="btn btn-secondary btn-sm" id="btnAttachJobPhotos">📥 导入选中照片到工程</button>
+                    <button type="button" class="btn btn-ghost btn-sm" id="btnCleanCache">🧹 清理临时缓存</button>
+                  </div>
+                </div>
+
+                <div class="tools-section">
+                  <div class="sub-editor-head" style="margin-bottom: 8px;">
+                    <span class="audio-swap-title">⏪ 版本历史与一键回退（Git 存档点）</span>
+                    <button type="button" class="btn btn-ghost btn-sm" id="btnRefreshHistory">刷新</button>
+                  </div>
+                  <div class="history-list" id="historyList">
+                    <div class="muted">暂无版本历史</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Stills & Pinned Covers Gallery -->
+            <div class="card" id="galleryCard">
+              <div class="card-header">
+                <span>抖音封面（置顶）& 高清抽帧</span>
+                <div class="tab-group" id="coverDownloadLinks"></div>
+              </div>
+              <div class="gallery-grid" id="galleryGrid">
+                <div class="muted">暂无生成截图或封面</div>
+              </div>
+            </div>
+
+            <!-- Douyin Copywriting Preview -->
+            <div class="card hidden" id="copyCard">
+              <div class="card-header">
+                <span>配套抖音爆款文案 & 置顶评论</span>
+                <div class="tab-group">
+                  <button class="btn btn-ghost btn-sm" id="btnDownloadCopy">⬇️ 下载文案</button>
+                  <button class="btn btn-ghost btn-sm" id="btnCopyText">📋 一键复制</button>
+                </div>
+              </div>
+              <pre class="copy-pre" id="copyPre"></pre>
+            </div>
+          </div>
+
+          <!-- Right Column: Real-Time SSE Log Terminal -->
+          <div class="console-right">
+            <div class="card log-card">
+              <div class="card-header">
+                <span>实时执行终端日志 (agy / Remotion / FFmpeg)</span>
+                <label class="auto-scroll-toggle">
+                  <input type="checkbox" id="chkAutoScroll" checked /> 自动滚屏
+                </label>
+              </div>
+              <pre class="log-terminal" id="logTerminal"></pre>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Image Lightbox -->
+  <div id="lightbox" class="lightbox hidden">
+    <img id="lightboxImg" src="" alt="Preview" />
+  </div>
+
+  <script src="/app.js"></script>
+</body>
+</html>
